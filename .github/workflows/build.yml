@@ -1,0 +1,33 @@
+name: Build FixSiriCrash dylib
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Compile arm64 dylib
+        run: |
+          xcrun -sdk iphoneos clang \
+            -dynamiclib \
+            -arch arm64 \
+            -miphoneos-version-min=14.0 \
+            -fobjc-arc \
+            -framework Foundation \
+            -weak_framework Intents \
+            -install_name @rpath/FixSiriCrash.dylib \
+            FixSiriCrash.m \
+            -o FixSiriCrash.dylib
+          codesign -f -s - FixSiriCrash.dylib
+          file FixSiriCrash.dylib
+
+      - name: Upload dylib artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FixSiriCrash-dylib
+          path: FixSiriCrash.dylib
